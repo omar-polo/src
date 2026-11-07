@@ -14,6 +14,7 @@
 #include <ctype.h>
 #include <signal.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "def.h"
 #include "funmap.h"
@@ -80,6 +81,12 @@ static struct KEYMAPE (3) cmodemap = {
 		{ ':', ':', cmode_spec, NULL },
 		{ '}', '}', cmode_brace, NULL }
 	}
+};
+
+/* grammar */
+
+static const char *keywords[] = { /* statements that acceps no brace */
+	"do", "else", "for", "if", "while",
 };
 
 /* Function, Mode hooks */
@@ -234,6 +241,8 @@ getindent(const struct line *lp, int *curi)
 	int astp = FALSE;	/* Asterisk? */
 	int cpos = -1;		/* comment position */
 	int cppp  = FALSE;	/* Preprocessor command? */
+	int keywordp = FALSE;	/* looking at a keyword? */
+	int i;
 
 	*curi = 0;
 
@@ -245,6 +254,17 @@ getindent(const struct line *lp, int *curi)
 			nicol = ntabstop(nicol, curbp->b_tabw);
 		else
 			nicol++;
+	}
+
+	/* Does it starts with a keyword that accepts no braces? */
+	for (i = 0; i < sizeof(keywords)/sizeof(keywords[0]); ++i) {
+		size_t t = strlen(keywords[i]);
+		if (t > llength(lp) - lo)
+			t = llength(lp) - lo;
+		if (!strncmp(lp->l_text+lo, keywords[i], t)) {
+			keywordp = TRUE;
+			break;
+		}
 	}
 
 	/* If last line was blank, choose 0 */
@@ -321,6 +341,12 @@ getindent(const struct line *lp, int *curi)
 	if (colonp) {
 		*curi += -curbp->b_tabw;
 		newind -= -curbp->b_tabw;
+	} else if (keywordp && obrace == 0) {
+		/*
+		 * otherwise, if the line starts with a keyword but
+		 * no brace, indent anyway
+		 */
+		newind += curbp->b_tabw;
 	}
 
 	*curi -= (cbrace) * curbp->b_tabw;
