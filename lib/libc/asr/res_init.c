@@ -42,6 +42,8 @@ res_init(void)
 	int i;
 
 	ac = _asr_use_resolver(NULL);
+	if (ac == NULL)
+		return (-1);
 
 	/*
 	 * The first thread to call res_init() will setup the global _res
