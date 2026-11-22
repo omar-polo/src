@@ -127,4 +127,5 @@ t23:
 .include <bsd.regress.mk>
 
 util.c: ${BSDSRCDIR}/usr.bin/patch/util.c
-	(echo 'char *' ; sed -n '/^fetchname/,/^}/p' $?) > util.c
+	(echo 'int' ; sed -n '/^isreasonable/,/^}/p' $?) > util.c
+	(echo 'char *' ; sed -n '/^fetchname/,/^}/p' $?) >> util.c
